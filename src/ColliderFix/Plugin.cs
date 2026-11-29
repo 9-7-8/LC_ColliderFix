@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx;
+using BepInEx.Logging;
+using HarmonyLib;
+using UnityEngine;
+
+namespace ColliderFixMod
+{
+    /// <summary>Fixes the cause of Unity's "BoxCollider does not support negative scale or size" warning. It never hides the
+    /// warning. Unity gives it when a box's size times its object's scale is below 0 in some direction, then uses the
+    /// positive size. Where that's so on a prefab, this flips the sign of the box's own size in that direction, so the
+    /// result is already positive and the box stays the same. tools/compare.py checks that. Objects that are part of a
+    /// scene aren't changed: they seem to give their warnings before a mod can reach them.</summary>
+    [BepInPlugin(Guid, Name, Version)]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.0";
+        internal static ManualLogSource Log;
+
+        void Awake()
+        {
+            Log = Logger;
+            bool on = Config.Bind("General", "Enabled", true, "Fix box colliders with negative sizes. Restart the game after changing it.").Value;
+            // the test turns the fix on or off itself
+            if (Compare.Wanted) on = !Environment.GetCommandLineArgs().Contains("--collider-control");
+            if (on) new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
+            if (Compare.Wanted)
+            {
+                var runner = new GameObject("ColliderFix.Runner");
+                DontDestroyOnLoad(runner);
+                runner.hideFlags = HideFlags.HideAndDontSave;
+                Compare.Start(runner.AddComponent<Runner>(), on);
+            }
+            Log.LogInfo($"{Name} {Version} loaded{(on ? "" : "; the fix is off")}");
+        }
+    }
+
+    internal class Runner : MonoBehaviour { }
+
+    internal static class Fixer
+    {
+        internal static int Fixed, LeftForBuildMode;
+        internal static readonly List<string> Names = new List<string>();
+
+        internal static string PathOf(Transform t)
+        {
+            var s = t.name;
+            while ((t = t.parent) != null) s = t.name + "/" + s;
+            return s;
+        }
+
+        /// <summary>Fixes every prefab that's loaded now. Objects in a scene are never touched.</summary>
+        internal static void Prefabs(string when)
+        {
+            int before = Fixed;
+            foreach (var box in Resources.FindObjectsOfTypeAll<BoxCollider>())
+            {
+                if (box == null || box.gameObject.scene.IsValid()) continue; // in a scene, so not a prefab
+                var scale = box.transform.lossyScale;
+                var size = box.size;
+                var real = Vector3.Scale(scale, size);
+                if (real.x >= 0f && real.y >= 0f && real.z >= 0f) continue;
+                // the ship's build mode reads the sizes of furniture's boxes
+                if (box.GetComponentInParent<PlaceableShipObject>(true) != null || box.transform.root.GetComponentInChildren<PlaceableShipObject>(true) != null) { LeftForBuildMode++; continue; }
+                box.size = new Vector3(real.x < 0f ? -size.x : size.x, real.y < 0f ? -size.y : size.y, real.z < 0f ? -size.z : size.z);
+                Fixed++;
+                if (Names.Count < 400) Names.Add(PathOf(box.transform));
+            }
+            if (Fixed > before) Plugin.Log.LogInfo($"Fixed {Fixed - before} box colliders on prefabs ({when})");
+        }
+
+        [HarmonyPatch]
+        internal static class When
+        {
+            /// <summary>Just before the building is made: its pieces' prefabs are loaded by now.</summary>
+            [HarmonyPatch(typeof(RoundManager), "GenerateNewFloor"), HarmonyPrefix]
+            static void BeforeBuilding() => Prefabs("before the building");
+
+            /// <summary>Items and furniture, before any are made.</summary>
+            [HarmonyPatch(typeof(StartOfRound), "Awake"), HarmonyPrefix]
+            static void ShipLoading() => Prefabs("as the ship loads");
+        }
+    }
+}
