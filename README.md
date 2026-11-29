@@ -6,9 +6,11 @@ A small Lethal Company mod that **tries to fix** the cause of some of this Unity
 
 ## Don't use this yet
 
-**The fix changes some collisions, so it's turned off by default.** We found this on 2026-11-29, after first saying here that the boxes stay the same. **That was wrong.** Unity reports the same position and size for each box, and our first comparison only checked those numbers. But on Assurance, two pieces of scrap landed on catwalk colliders the fix had changed. With the fix, they came to rest **1.2 cm and 2.6 cm higher**. Without it, they landed in the same places in both runs.
+**This is still being tested, so it's turned off by default and isn't on Thunderstore.** We haven't found any collision it changes, but **one early result is still unexplained**:
 
-We're now measuring the boxes' actual physics shapes to find out why. The mod isn't on Thunderstore.
+- **What happened:** in our first six-moon test with the fix, two pieces of scrap on Assurance came to rest 1.2 cm and 2.6 cm higher. For a while, this page said the fix changes collisions. **That wasn't proven:** that run also had a private helper mod, and the runs we compared it with didn't. The helper only reads data, but it could affect timing.
+- **Since then:** we ran the test twice with the fix and without the helper, and compared both with a matching run without either. In all three, both pieces were back in their usual spots. Nothing else we measured points to the fix (see below).
+- **What we don't know:** what caused the difference. We haven't repeated the run with both mods. Two clean runs can't rule out something that only happens sometimes.
 
 ## What's wrong
 
@@ -16,7 +18,7 @@ Some of the game's objects are mirrored by giving them a negative size. A box co
 
 ## What it changes (when it's turned on)
 
-On prefabs (the originals that objects are copied from), if a box's real size is negative in some direction, the mod also flips the sign of the box's own size in that direction. The two negatives cancel out, so Unity has nothing to warn about. **Unity reports the same box, but its actual physics shape seems to change.**
+On prefabs (the originals that objects are copied from), if a box's real size is negative in some direction, the mod also flips the sign of the box's own size in that direction. The two negatives cancel out, so Unity has nothing to warn about. **The boxes we measured kept the same physics shapes** (see below).
 
 It does this as the ship loads, and again just before each building is made, for anything loaded since then.
 
@@ -32,9 +34,9 @@ It does this as the ship loads, and again just before each building is made, for
 
 Each test runs the game twice, with and without the fix, using the same moon and seed. `tools/compare.py` then compares the building's pieces, every box collider (including its actual physics shape, measured with rays), where monsters can walk, and every warning.
 
-**Six moons, covering all four kinds of building they use (game v81, one player, with only LethalLib, what it needs and, in one run, a private helper that only reads).** We ran it twice without the fix, and once with it:
+**Six moons, covering all four kinds of building they use (game v81, one player, with only LethalLib and what it needs).** These are from one run without the fix and two with it. All three used the same test build:
 
-| Moon | Warnings without the fix | With it |
+| Moon | Warnings without the fix | With it (both runs) |
 |---|---|---|
 | Experimentation | 162 | 48 |
 | Rend | 93 | 2 |
@@ -44,10 +46,10 @@ Each test runs the game twice, with and without the fix, using the same moon and
 | Vow | 110 | 1 |
 | **Total** | **633** | **82** |
 
-- **Where scrap lands changed on Assurance** (see above). That's why it's off by default.
-- The buildings and the areas where monsters can walk were the same in every run.
-- Some turrets, bees, locusts and a Giant Kiwi were in different positions, but they also differ between the two runs without the fix.
-- The comparison didn't measure the boxes' actual physics shapes. It does now, but these results are from before that.
+- **Actual physics shapes:** in the run without the fix, we measured 595 negative boxes with 30 rays each (five on each side, including near the corners). Then we flipped each size's sign, as the fix does, and measured again. **None of them changed.** This was on boxes already in the level, while the fix changes the prefabs they're copied from. The full comparison below covers boxes made from fixed prefabs.
+- **Where items rest:** 145 items on the six moons were in the same places in all three runs, apart from one that was 0.1 mm off in both runs with the fix. Each item was on the same surface every time.
+- **Every box, with the fix and without it** (both runs with the fix): apart from things that move by themselves, the only differences were turrets, bees, locusts and a Giant Kiwi. Earlier runs without the fix also differed in those ways. **Our comparison tool still reports them, so it doesn't pass on March, Offense, Assurance or Vow.** Offense also fails because it has no warnings this can fix. We haven't loosened the tool to make it pass.
+- **The building and the areas where monsters can walk** were the same in all three runs.
 
 **Not tested:** multiplayer, or anything that happens after landing. No test can cover every moon, building and mod.
 

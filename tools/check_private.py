@@ -6,7 +6,8 @@ import os, re, sys
 
 NAMES = [bytes(x[::-1], "ascii") for x in ("ebasi", "aroxi", "kcirreh")]   # spelled backwards, so this file passes its own check
 BAD = [re.compile(re.escape(n), re.I) for n in NAMES] + [
-    re.compile(rb"AppData[\\/]+(Local|Roaming|LocalLow)", re.I),
+    # %USERPROFILE%\AppData is the same for everyone, so only that exact form is allowed
+    re.compile(rb"(?<!%USERPROFILE%\\)AppData[\\/]+(Local|Roaming|LocalLow)", re.I),
     re.compile(rb"[\\/]Temp[\\/]", re.I),
     re.compile(rb"scratch" + rb"pad", re.I),
     re.compile(rb"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I),
@@ -25,6 +26,8 @@ def find(data):
 def main():
     sample = b"\x00\x01C:\\Users\\xxxxx\\AppData\\Local\\Temp\\a\\" + NAMES[0] + b"\x00"
     assert len({p for p, _, _ in find(sample)}) >= 3 and find(NAMES[1].decode().encode("utf-16-le")) and not find(b"C:\\Users\\xxxxx\\Claude\\lethal-company\\unity-assets"), "the search itself is broken"
+    allowed, real = b"%USERPROFILE%\\AppData\\LocalLow\\Game", [b"C:\\Users\\xxxxx\\AppData\\LocalLow\\Game", b"USERPROFILE\\AppData\\LocalLow", b"\\AppData\\Roaming\\x"]
+    assert not find(allowed) and all(find(x) for x in real), "the AppData search is broken"
     paths = []
     for a in sys.argv[1:]:
         if os.path.isdir(a): paths += [os.path.join(d, n) for d, _, ns in os.walk(a) for n in ns]

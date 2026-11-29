@@ -139,22 +139,49 @@ namespace ColliderFixMod
             Finish($"OK: {plan.Count} places, {Fixer.Fixed} fixed");
         }
 
-        /// <summary>Where a box's real surface is, using physics: how far a ray gets towards its middle from each of six sides,
-        /// starting half a metre outside its size. A box whose physics shape matches its size gives 0.5 each time.
+        /// <summary>Where a box's real surface is, using physics: how far rays get towards it, starting half a metre outside its
+        /// size. Each side gets five: one in the middle, and one near each corner. All of them give 0.5 if the physics shape
+        /// matches its size. The corners matter: a small tilt hardly changes the middle, but does change the corners.
         /// The other numbers come from Unity's own report, which can be different from its physics shape.</summary>
         static string Probe(BoxCollider box)
         {
             var t = box.transform;
             var c = t.TransformPoint(box.center);
             var real = Vector3.Scale(t.lossyScale, box.size);
+            var axes = new[] { t.right, t.up, t.forward };
+            var half = new[] { Mathf.Abs(real.x) / 2f, Mathf.Abs(real.y) / 2f, Mathf.Abs(real.z) / 2f };
             var s = new List<string>();
-            foreach (var (axis, size) in new[] { (t.right, real.x), (t.up, real.y), (t.forward, real.z) })
+            for (int a = 0; a < 3; a++)
+            {
+                int b = (a + 1) % 3, d = (a + 2) % 3;
                 foreach (var way in new[] { 1f, -1f })
-                {
-                    float half = Mathf.Abs(size) / 2f;
-                    s.Add(box.Raycast(new Ray(c + axis * way * (half + 0.5f), -axis * way), out var hit, half * 2f + 1f) ? F(hit.distance) : "none");
-                }
+                    foreach (var (u, v) in new[] { (0f, 0f), (0.8f, 0.8f), (0.8f, -0.8f), (-0.8f, 0.8f), (-0.8f, -0.8f) })
+                    {
+                        var from = c + axes[b] * half[b] * u + axes[d] * half[d] * v + axes[a] * way * (half[a] + 0.5f);
+                        s.Add(box.Raycast(new Ray(from, -axes[a] * way), out var hit, half[a] * 2f + 1f) ? F(hit.distance) : "none");
+                    }
+            }
             return string.Join(",", s);
+        }
+
+        /// <summary>For each item: where it is, and the surface the game would find under it (the same ray as
+        /// GrabbableObject.GetItemFloorPosition): its path, height, angle and distance from its middle.</summary>
+        static List<string> Items()
+        {
+            var lines = new List<string>();
+            foreach (var g in Object.FindObjectsOfType<GrabbableObject>())
+            {
+                var at = g.transform.position;
+                string under = "nothing";
+                if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out var hit, 80f, 268437761, QueryTriggerInteraction.Ignore))
+                    under = string.Join("|", Fixer.PathOf(hit.collider.transform), hit.collider.GetType().Name, F(hit.point),
+                        hit.normal.x.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture) + "," + hit.normal.y.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture) + "," + hit.normal.z.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture),
+                        F(hit.point - hit.collider.bounds.center));
+                // item | where | where it fell from and to (relative to its parent) | surface path | kind | point | angle | point from the middle
+                lines.Add(string.Join("|", g.name, F(at), F(g.startFallingPosition), F(g.targetFloorPosition), under));
+            }
+            lines.Sort(string.CompareOrdinal);
+            return lines;
         }
 
         /// <summary>For each negative box: its actual shape as it is, then with its size's sign flipped. Then it's put back.</summary>
@@ -201,6 +228,7 @@ namespace ColliderFixMod
             }
             lines.Sort(string.CompareOrdinal);
             File.WriteAllLines(Path.Combine(folder, "boxes.txt"), lines);
+            File.WriteAllLines(Path.Combine(folder, "items.txt"), Items());
             if (!fix) File.WriteAllLines(Path.Combine(folder, "flip.txt"), FlipTest());
 
             // Where monsters can walk

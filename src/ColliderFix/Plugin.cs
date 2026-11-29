@@ -11,8 +11,8 @@ namespace ColliderFixMod
     /// <summary>Fixes the cause of Unity's "BoxCollider does not support negative scale or size" warning. It never hides the
     /// warning. Unity gives it when a box's size times its object's scale is below 0 in some direction, then uses the
     /// positive size. Where that's so on a prefab, this flips the sign of the box's own size in that direction, so the
-    /// result is already positive. Off by default: Unity's own numbers for the boxes stay the same, but two pieces of scrap
-    /// landed 1 to 3 cm higher on boxes it changed (2026-11-29), so their actual physics shapes seem to change. Objects that are part of a
+    /// result is already positive. Off by default while it's being tested. No box we've measured with rays changed shape (2026-11-29),
+    /// but one early run had two items 1 to 3 cm higher, and we don't know why. See the README. Objects that are part of a
     /// scene aren't changed: they seem to give their warnings before a mod can reach them.</summary>
     [BepInPlugin(Guid, Name, Version)]
     public class Plugin : BaseUnityPlugin
@@ -23,7 +23,7 @@ namespace ColliderFixMod
         void Awake()
         {
             Log = Logger;
-            bool on = Config.Bind("General", "Enabled", false, "Change box colliders with negative sizes. This is off because it changes some collisions (see the README). Only turn it on for testing. Restart the game after changing it.").Value;
+            bool on = Config.Bind("General", "Enabled", false, "Change box colliders with negative sizes. This is off because it's still being tested (see the README). Only turn it on for testing. Restart the game after changing it.").Value;
             // the test turns the fix on or off itself
             if (Compare.Wanted) on = !Environment.GetCommandLineArgs().Contains("--collider-control");
             if (on) new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
