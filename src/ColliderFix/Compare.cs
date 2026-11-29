@@ -139,6 +139,47 @@ namespace ColliderFixMod
             Finish($"OK: {plan.Count} places, {Fixer.Fixed} fixed");
         }
 
+        /// <summary>Where a box's real surface is, using physics: how far a ray gets towards its middle from each of six sides,
+        /// starting half a metre outside its size. A box whose physics shape matches its size gives 0.5 each time.
+        /// The other numbers come from Unity's own report, which can be different from its physics shape.</summary>
+        static string Probe(BoxCollider box)
+        {
+            var t = box.transform;
+            var c = t.TransformPoint(box.center);
+            var real = Vector3.Scale(t.lossyScale, box.size);
+            var s = new List<string>();
+            foreach (var (axis, size) in new[] { (t.right, real.x), (t.up, real.y), (t.forward, real.z) })
+                foreach (var way in new[] { 1f, -1f })
+                {
+                    float half = Mathf.Abs(size) / 2f;
+                    s.Add(box.Raycast(new Ray(c + axis * way * (half + 0.5f), -axis * way), out var hit, half * 2f + 1f) ? F(hit.distance) : "none");
+                }
+            return string.Join(",", s);
+        }
+
+        /// <summary>For each negative box: its actual shape as it is, then with its size's sign flipped. Then it's put back.</summary>
+        static List<string> FlipTest()
+        {
+            var lines = new List<string>();
+            foreach (var box in Object.FindObjectsOfType<BoxCollider>())
+            {
+                if (!box.enabled) continue;
+                var size = box.size; var scale = box.transform.lossyScale;
+                var real = Vector3.Scale(scale, size);
+                if (real.x >= 0f && real.y >= 0f && real.z >= 0f) continue;
+                var before = Probe(box);
+                box.size = new Vector3(real.x < 0f ? -size.x : size.x, real.y < 0f ? -size.y : size.y, real.z < 0f ? -size.z : size.z);
+                Physics.SyncTransforms();
+                var after = Probe(box);
+                box.size = size;
+                Physics.SyncTransforms();
+                // path | scale | its own size | real size | as it is | flipped | put back
+                lines.Add(string.Join("|", Fixer.PathOf(box.transform), F(scale), F(size), F(real), before, after, Probe(box)));
+            }
+            lines.Sort(string.CompareOrdinal);
+            return lines;
+        }
+
         /// <summary>Writes down everything about this place.</summary>
         static string Record(int seed, int used, int kind)
         {
@@ -153,13 +194,14 @@ namespace ColliderFixMod
                 // Unity's own bounds only exist for colliders that are switched on
                 var b = live ? box.bounds : default;
                 bool negative = real.x < 0f || real.y < 0f || real.z < 0f;
-                // path | centre | turn | real size | Unity's bounds | trigger, layer, on | moves by itself | flipped here
+                // path | centre | turn | real size | Unity's bounds | trigger, layer, on | moves by itself | flipped here | its actual shape, from rays
                 lines.Add(string.Join("|", Fixer.PathOf(t), F(t.TransformPoint(box.center)), F(t.eulerAngles), F(abs),
                     live ? F(b.center) + ";" + F(b.size) : "off", $"{box.isTrigger},{box.gameObject.layer},{live}",
-                    (box.GetComponentInParent<Rigidbody>() != null || box.GetComponentInParent<Animator>() != null) ? "moves" : "still", negative ? "negative" : "ok"));
+                    (box.GetComponentInParent<Rigidbody>() != null || box.GetComponentInParent<Animator>() != null) ? "moves" : "still", negative ? "negative" : "ok", live ? Probe(box) : "off"));
             }
             lines.Sort(string.CompareOrdinal);
             File.WriteAllLines(Path.Combine(folder, "boxes.txt"), lines);
+            if (!fix) File.WriteAllLines(Path.Combine(folder, "flip.txt"), FlipTest());
 
             // Where monsters can walk
             var nav = NavMesh.CalculateTriangulation();

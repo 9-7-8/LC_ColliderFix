@@ -20,9 +20,17 @@ def turn_near(a, b):
     return all(min(abs(p - q) % 360, 360 - abs(p - q) % 360) <= 0.05 for p, q in zip(nums(a), nums(b)))
 
 
+def probe_near(a, b):
+    """The actual shape, from rays. Older results don't have it ("?"), so they can't show that the shape stayed the same."""
+    if a == b: return True
+    x, y = a.split(","), b.split(",")
+    return len(x) == len(y) and all(p == q or (p != "none" and q != "none" and p != "?" and q != "?" and p != "off" and q != "off" and abs(float(p) - float(q)) <= CLOSE) for p, q in zip(x, y))
+
+
 def same_box(a, b):
-    # path, centre, turn, size, bounds, flags. The last two say whether it moves, and whether it's still negative
-    return a[0] == b[0] and near(a[1], b[1]) and turn_near(a[2], b[2]) and near(a[3], b[3]) and near(a[4], b[4], 0.002) and a[5] == b[5]
+    # path, centre, turn, size, bounds, flags, and its actual physics shape. Fields 6 and 7 say whether it moves by itself, and
+    # whether it's still negative
+    return probe_near(a[8], b[8]) and a[0] == b[0] and near(a[1], b[1]) and turn_near(a[2], b[2]) and near(a[3], b[3]) and near(a[4], b[4], 0.002) and a[5] == b[5]
 
 
 def match(control, fixed):
@@ -41,6 +49,7 @@ def judge(c, f):
     """c and f: dicts of boxes, walkable, building, warnings and status. Returns (exit code, lines to print)."""
     out = [f"without the fix: {c['status']}", f"with the fix:    {f['status']}"]
     if not c["status"].startswith("OK") or not f["status"].startswith("OK"): return 2, out + ["DOESN'T COUNT: one of the runs didn't finish"]
+    if any(b[8] == "?" for b in c["boxes"] + f["boxes"]): out.append("WARNING: there are no rays in these results, so they can't show whether the actual shapes changed")
     if not c["boxes"] or not c["walkable"] or not c["building"]: return 2, out + ["DOESN'T COUNT: there's nothing to compare"]
     if c["building"] != f["building"]:
         n = sum((collections.Counter(c["building"]) - collections.Counter(f["building"])).values())
@@ -80,8 +89,12 @@ def judge(c, f):
 def load(d):
     r = lambda n: [l for l in open(os.path.join(d, n), encoding="utf-8-sig").read().split("\n") if l.strip()] if os.path.exists(os.path.join(d, n)) else []
     st = r("status.txt")
-    boxes = [l.rsplit("|", 7) for l in r("boxes.txt")]
-    assert all(len(b) == 8 for b in boxes), "a box line is the wrong shape"
+    boxes = []
+    for l in r("boxes.txt"):
+        b = l.rsplit("|", 8)
+        # older results have one less part: no rays
+        boxes.append(b if len(b) == 9 and b[7] in ("negative", "ok") else l.rsplit("|", 7) + ["?"])
+    assert all(len(b) == 9 and b[7] in ("negative", "ok") for b in boxes), "a box line is the wrong shape"
     return dict(status=st[0] if st else "missing", boxes=boxes, walkable=r("walkable.txt"), building=r("building.txt"), warnings=r("warnings.txt"))
 
 
@@ -89,8 +102,8 @@ def selftest():
     import copy
     W = 'BoxCollider does not support negative scale or size. path "%s"'
     base = dict(status="OK", building=["Tile(Clone)|1,0,0|0,0,0"], walkable=["0|0,0,0;1,0,0;1,0,1"], warnings=[W % "A/Tile(Clone)/Cube", W % "Env/Wall"],
-                boxes=[["A/Tile(Clone)/Cube", "1,2,3", "0,359.99,0", "1,1,1", "1,2,3;1,1,1", "False,8,True", "still", "negative"], ["Env/Wall", "5,5,5", "0,0,0", "2,2,2", "5,5,5;2,2,2", "False,8,True", "still", "negative"],
-                       ["A/Door", "0,0,0", "0,0,0", "1,1,1", "0,0,0;1,1,1", "False,8,True", "moves", "ok"]])
+                boxes=[["A/Tile(Clone)/Cube", "1,2,3", "0,359.99,0", "1,1,1", "1,2,3;1,1,1", "False,8,True", "still", "negative", "0.5,0.5,0.5,0.5,0.5,0.5"], ["Env/Wall", "5,5,5", "0,0,0", "2,2,2", "5,5,5;2,2,2", "False,8,True", "still", "negative", "0.5,0.5,0.5,0.5,0.5,0.5"],
+                       ["A/Door", "0,0,0", "0,0,0", "1,1,1", "0,0,0;1,1,1", "False,8,True", "moves", "ok", "0.5,0.5,0.5,0.5,0.5,0.5"]])
     good = copy.deepcopy(base); good["boxes"][0][7] = "ok"; good["boxes"][0][2] = "0,0.01,0"; good["boxes"][0][1] = "1.0005,2,3"; good["boxes"][2][1] = "4,0,0"; good["warnings"] = good["warnings"][1:]
     def case(change):
         x = copy.deepcopy(good); change(x); return judge(base, x)[0]
@@ -100,6 +113,8 @@ def selftest():
         "a resized box is caught": (case(lambda x: x["boxes"][0].__setitem__(3, "1,1.01,1")), 1),
         "changed Unity bounds are caught": (case(lambda x: x["boxes"][1].__setitem__(4, "5,5,5;2,2,2.1")), 1),
         "a turned box is caught": (case(lambda x: x["boxes"][1].__setitem__(2, "0,90,0")), 1),
+        "a different actual shape is caught, even if Unity says it's the same": (case(lambda x: x["boxes"][0].__setitem__(8, "0.5,0.5,0.55,0.5,0.5,0.5")), 1),
+        "a box that rays go through is caught": (case(lambda x: x["boxes"][1].__setitem__(8, "none,none,none,none,none,none")), 1),
         "a missing box is caught": (case(lambda x: x["boxes"].pop(1)), 1),
         "an extra box is caught": (case(lambda x: x["boxes"].append(list(x["boxes"][1]))), 1),
         "a different walkable area is caught": (case(lambda x: x["walkable"].append("0|9,9,9;1,1,1;2,2,2")), 1),
