@@ -4,9 +4,9 @@ A small Lethal Company mod that **tries to fix** the cause of some of this Unity
 
 > BoxCollider does not support negative scale or size.
 
-## Don't use this yet
+## Read this first
 
-**This is still being tested, so it's turned off by default and isn't on Thunderstore.** We haven't found any collision it changes, but **one early result is still unexplained**:
+**This is experimental.** It's also [on Thunderstore](https://thunderstore.io/c/lethal-company/p/9_7_8/ColliderFix/). We haven't found any collision it changes, but **one early result is still unexplained**:
 
 - **What happened:** in our first six-moon test with the fix, two pieces of scrap on Assurance came to rest 1.2 cm and 2.6 cm higher. For a while, this page said the fix changes collisions. **That wasn't proven:** that run also had a private helper mod, and the runs we compared it with didn't. The helper only reads data, but it could affect timing.
 - **Since then:** we ran the test twice with the fix and without the helper, and compared both with a matching run without either. In all three, both pieces were back in their usual spots. Nothing else we measured points to the fix (see below).
@@ -16,7 +16,7 @@ A small Lethal Company mod that **tries to fix** the cause of some of this Unity
 
 Some of the game's objects are mirrored by giving them a negative size. A box collider's real size is its own size times its object's scale. When that comes out negative, Unity logs a warning and uses the positive size instead.
 
-## What it changes (when it's turned on)
+## What it changes
 
 On prefabs (the originals that objects are copied from), if a box's real size is negative in some direction, the mod also flips the sign of the box's own size in that direction. The two negatives cancel out, so Unity has nothing to warn about. **The boxes we measured kept the same physics shapes** (see below).
 
@@ -55,7 +55,7 @@ Each test runs the game twice, with and without the fix, using the same moon and
 
 ## Setting
 
-`[General] Enabled` (**off by default**, see above). Restart the game after changing it.
+`[General] Enabled` (on by default). If something seems wrong, turn it off. Restart the game after changing it.
 
 ## Building and testing
 
