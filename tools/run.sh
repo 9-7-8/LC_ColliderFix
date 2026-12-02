@@ -19,8 +19,10 @@ FREE=$(powershell -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSys
 echo "Memory available: $FREE MB"
 [ "$FREE" -ge 5500 ] || { echo "Not enough memory: not starting."; exit 3; }
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# the measuring code is only in Debug builds (release builds have no test code)
+dotnet build -c Debug "$(cygpath -w "$REPO/src/ColliderFix")" -v q -nologo || { echo "The Debug build failed."; exit 2; }
 mkdir -p "$BASE/BepInEx/plugins/ColliderFix"
-cp "$REPO/src/ColliderFix/bin/Release/netstandard2.1/ColliderFix.dll" "$BASE/BepInEx/plugins/ColliderFix/" || exit 2
+cp "$REPO/src/ColliderFix/bin/Debug/netstandard2.1/ColliderFix.dll" "$BASE/BepInEx/plugins/ColliderFix/" || exit 2
 rm -f "$OUT/status.txt"
 PRELOADER="$(cygpath -w "$BASE/BepInEx/core/BepInEx.Preloader.dll")"
 echo "Starting Lethal Company ($1)..."

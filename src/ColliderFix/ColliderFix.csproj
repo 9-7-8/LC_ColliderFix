@@ -30,5 +30,9 @@
     <Reference Include="UnityEngine.AnimationModule"><HintPath>$(GameManaged)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AIModule"><HintPath>$(GameManaged)\UnityEngine.AIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
+  <!-- the measuring runs (Compare.cs, tools/run.sh) are test code: only in Debug builds, never in a release -->
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Compare.cs" />
+  </ItemGroup>
   <!-- this never copies itself into a profile -->
 </Project>

@@ -32,7 +32,7 @@ It does this as the ship loads, and again just before each building is made, for
 
 ## Testing
 
-All tests were on Lethal Company **v81**, on one Windows PC, with **one player**. **Multiplayer hasn't been tested.** They used the test build that became 0.1.0 (the same fix; 0.1.0 only turned it on by default). **0.1.1** only adds LethalConfig support and wasn't part of these runs. The only other mods installed were **LethalLib and what it needs**, in a test profile called `ColliderFix-Test`, except where the table says otherwise.
+These are **our own automated checks**, not proof that the mod works in play: a test mode in the mod drives the game by itself. They all ran on Lethal Company **v81**, on one Windows PC, with **one player**. **Nobody has played it by hand with other people yet: multiplayer hasn't been tested.** They used the test build that became 0.1.0 (the same fix; 0.1.0 only turned it on by default). **0.1.1** only adds LethalConfig support and wasn't part of these runs. The only other mods installed were **LethalLib and what it needs**, in a test profile called `ColliderFix-Test`, except where the table says otherwise.
 
 ### How a test run works
 1. `sh tools/run.sh control` (fix off) or `sh tools/run.sh fixed` (fix on) copies the build into the `ColliderFix-Test` profile and starts the game through Steam. It refuses to start if the game is already open, and only uses profiles called `ColliderFix-something`.
@@ -41,7 +41,7 @@ All tests were on Lethal Company **v81**, on one Windows PC, with **one player**
 4. The game quits by itself. The results and `LogOutput.log` are saved to a folder, with a one-line status (for example `OK: 6 places, 148 fixed`).
 5. `python -I tools/compare.py <folder>` compares a run without the fix with a run with it. It first passes its own 12 tests. It fails if anything it checks changed, or if the fix didn't lower the warnings.
 
-### Runs
+### Checks
 | Date | Runs | Mods installed | What was checked | Result |
 |---|---|---|---|---|
 | 2026-11-29 | 1 without, 1 with | LethalLib (and what it needs) | Experimentation, seed 7245: building, boxes (Unity's numbers only), walkable area, warnings | Warnings 194 → 60. Same 79 pieces and 9,024 walkable triangles; 2,502 of 2,547 boxes matched, including all 118 fixed (45 on moving things couldn't be compared). No errors |
@@ -73,33 +73,16 @@ Warnings per moon, without the fix and with it (the same in both clean runs with
 - The on-by-default setting of 0.1.0 and the LethalConfig menu of 0.1.1, in a game run.
 - Other mods that read `BoxCollider.size`.
 
+Every single run, with its time, build and result, is in [TESTING.md](TESTING.md).
+
 ## Setting
 
 `[General] Enabled` (on by default). If something seems wrong, turn it off. Restart the game after changing it.
 
 ## Building
 
-`dotnet build -c Release src/ColliderFix`. The paths in the project file may need changing for your computer. To run the tests, see [Testing](#testing).
+`dotnet build -c Release src/ColliderFix`. The paths in the project file may need changing for your computer. The test mode is only in Debug builds (`dotnet build -c Debug src/ColliderFix`), which `tools/run.sh` builds and uses; release builds contain no test code. To run the tests, see [Testing](#testing).
 
 ## Licence
 
 GPL-3.0, see [LICENSE](LICENSE). It contains nothing from the game or other mods. This is an unofficial fan mod, not connected to the game's developer. Most of it was made with Claude, an AI.
-
-<details>
-<summary>Every test run (9)</summary>
-
-All runs used test builds made before the 0.1.0 release (the last three used the same build), one player, and a throwaway save. Times are when each run started. "Six moons" means Experimentation, Rend, March, Offense, Assurance and Vow, with seeds 7245, 7346, 7447 and so on.
-
-| Date | Mod version | Game | Players | Other mods installed | What was done | Result |
-|---|---|---|---|---|---|---|
-| 2026-11-29 14:16 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Experimentation, seed 7245: recorded building, boxes, walkable area, warnings | OK: 194 warnings, 2,547 boxes, 79 pieces, 9,024 walkable triangles |
-| 2026-11-29 14:17 | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | The same, with the fix | OK: 60 warnings, 148 boxes fixed. Same pieces and walkable area; 2,502 boxes matched (45 on moving things couldn't be compared) |
-| 2026-11-29 14:26 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons | OK, 6 of 6 places |
-| 2026-11-29 14:35 | Test build, fix on | v81 | 1 | LethalLib, **plus a private read-only helper** | Six moons | OK, 6 of 6 places, 148 fixed. Two Assurance items 1.2 and 2.6 cm higher: still unexplained |
-| 2026-11-29 14:44 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons again | OK, 6 of 6 places. Items in their usual spots |
-| 2026-11-29 14:55 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons: 595 negative boxes measured with rays, flipped as the fix does, measured again | OK, 6 of 6 places. No box changed shape (rays only through the middle) |
-| 2026-11-29 15:04 | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays | OK, 6 of 6 places, 148 fixed. 633 warnings down to 82 |
-| 2026-11-29 15:13 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays (matching control) | OK, 6 of 6 places. 0 of 595 boxes changed when flipped |
-| 2026-11-29 (finished 15:30) | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays, repeated | OK, 6 of 6 places, 148 fixed. Matched the control: 145 items in place (one 0.1 mm off), same building and walkable area |
-
-</details>

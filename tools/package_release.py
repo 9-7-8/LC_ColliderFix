@@ -1,7 +1,8 @@
 """python -I tools/package_release.py
-Builds the Thunderstore package release/ColliderFix-<version>.zip. It never posts anything. Build the mod first:
-dotnet build -c Release src/ColliderFix"""
-import glob, json, os, re, struct, zipfile
+Builds the mod in Release, checks the DLL has no test code, then makes the Thunderstore package
+release/ColliderFix-<version>.zip. It never posts anything. With --check it stops after the build and the test-code check.
+The measuring runs (Compare, Runner) are only in Debug builds: tools/run.sh builds those."""
+import glob, json, os, re, struct, subprocess, sys, zipfile
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 at = lambda *p: os.path.join(R, *p)
@@ -25,8 +26,20 @@ with open(at("release", "icon.png"), "rb") as f:
     assert struct.unpack(">II", f.read(24)[16:24]) == (256, 256), "the icon must be 256x256"
 
 dll = os.path.join(src, "bin", "Release", "netstandard2.1", "ColliderFix.dll")
+subprocess.run(["dotnet", "build", "-c", "Release", src, "-v", "q", "-nologo"], check=True)
 for s in glob.glob(os.path.join(src, "*.cs")) + [os.path.join(src, "ColliderFix.csproj")]:
     assert os.path.getmtime(dll) >= os.path.getmtime(s), "build again: " + os.path.basename(s) + " is newer than the DLL"
+
+# No test harness in a release build (Thunderstore's rule): the measuring code is fenced to Debug builds.
+TEST_WORDS = ("Compare", "Runner", "SelfTest", "TestLog")
+ilspy = os.path.join(os.path.expanduser("~"), ".dotnet", "tools", "ilspycmd")
+listing = subprocess.run([ilspy, "-l", "c", dll], capture_output=True, text=True, check=True).stdout
+classes = [l.split(None, 1)[1] for l in listing.splitlines() if l.startswith("Class ")]
+assert "ColliderFixMod.Plugin" in classes, "ilspycmd listed no classes: " + listing
+test_code = [c for c in classes if any(w in c for w in TEST_WORDS)]
+assert not test_code, "the release DLL has test code: " + ", ".join(test_code)
+print("no test code in the release DLL (" + str(len(classes)) + " classes)")
+if "--check" in sys.argv: sys.exit(0)
 
 out = at("release", f"ColliderFix-{version}.zip")
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

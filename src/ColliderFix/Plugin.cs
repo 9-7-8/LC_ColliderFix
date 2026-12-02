@@ -27,9 +27,12 @@ namespace ColliderFixMod
             var enabled = Config.Bind("General", "Enabled", true, "Fix box colliders with negative sizes. One early test result is still unexplained (see the README). If something seems wrong, turn this off. Restart the game after changing it.");
             LethalConfigSupport.TryRegister(Config, "Fixes the cause of the game's BoxCollider warnings.", Logger);
             bool on = enabled.Value;
-            // the test turns the fix on or off itself
+#if DEBUG
+            // the test turns the fix on or off itself (Debug builds only: release builds have no test code)
             if (Compare.Wanted) on = !Environment.GetCommandLineArgs().Contains("--collider-control");
+#endif
             if (on) new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
+#if DEBUG
             if (Compare.Wanted)
             {
                 var runner = new GameObject("ColliderFix.Runner");
@@ -37,11 +40,14 @@ namespace ColliderFixMod
                 runner.hideFlags = HideFlags.HideAndDontSave;
                 Compare.Start(runner.AddComponent<Runner>(), on);
             }
+#endif
             Log.LogInfo($"{Name} {Version} loaded{(on ? "" : "; the fix is off")}");
         }
     }
 
+#if DEBUG
     internal class Runner : MonoBehaviour { }
+#endif
 
     internal static class Fixer
     {
