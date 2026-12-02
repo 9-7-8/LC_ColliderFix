@@ -32,6 +32,8 @@ It does this as the ship loads, and again just before each building is made, for
 
 ## Testing
 
+**Help test it with two players:** [how to test](test-logs/HOW-TO-TEST.html) (download it and open it in a browser) gives the mods to install, who does what, and where to send the logs.
+
 These are **our own automated checks**, not proof that the mod works in play: a test mode in the mod drives the game by itself. They all ran on Lethal Company **v81**, on one Windows PC, with **one player**. **Nobody has played it by hand with other people yet: multiplayer hasn't been tested.** They used the test build that became 0.1.0 (the same fix; 0.1.0 only turned it on by default). **0.1.1** only adds LethalConfig support and wasn't part of these runs. The only other mods installed were **LethalLib and what it needs**, in a test profile called `ColliderFix-Test`, except where the table says otherwise.
 
 ### How a test run works
