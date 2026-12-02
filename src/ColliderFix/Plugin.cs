@@ -15,15 +15,18 @@ namespace ColliderFixMod
     /// but one early run had two items 1 to 3 cm higher, and we don't know why. See the README. Objects that are part of a
     /// scene aren't changed: they seem to give their warnings before a mod can reach them.</summary>
     [BepInPlugin(Guid, Name, Version)]
+    [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.0";
+        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.1";
         internal static ManualLogSource Log;
 
         void Awake()
         {
             Log = Logger;
-            bool on = Config.Bind("General", "Enabled", true, "Fix box colliders with negative sizes. One early test result is still unexplained (see the README). If something seems wrong, turn this off. Restart the game after changing it.").Value;
+            var enabled = Config.Bind("General", "Enabled", true, "Fix box colliders with negative sizes. One early test result is still unexplained (see the README). If something seems wrong, turn this off. Restart the game after changing it.");
+            LethalConfigSupport.TryRegister(Config, "Fixes the cause of the game's BoxCollider warnings.", Logger);
+            bool on = enabled.Value;
             // the test turns the fix on or off itself
             if (Compare.Wanted) on = !Environment.GetCommandLineArgs().Contains("--collider-control");
             if (on) new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
