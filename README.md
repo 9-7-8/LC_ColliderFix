@@ -36,7 +36,7 @@ It does this as the ship loads, and again just before each building is made, for
 
 **Test logs:** [automated two-client LAN checks](https://github.com/9-7-8/LC_ColliderFix/tree/main/test-logs): two copies of the game on one PC over LAN, driven by a test plugin. They catch basic multiplayer errors; they are our own automated checks, not human play.
 
-These are **our own automated checks**, not proof that the mod works in play: a test mode in the mod drives the game by itself. They all ran on Lethal Company **v81**, on one Windows PC, with **one player**. **Nobody has played it by hand with other people yet: multiplayer hasn't been tested.** They used the test build that became 0.1.0 (the same fix; 0.1.0 only turned it on by default). **0.1.1** only adds LethalConfig support and wasn't part of these runs. The only other mods installed were **LethalLib and what it needs**, in a test profile called `ColliderFix-Test`, except where the table says otherwise.
+These are **our own automated checks**, not proof that the mod works in play: a test mode in the mod drives the game by itself. They all ran on Lethal Company **v81**, on one Windows PC, with **one player**. **Nobody has played it by hand with other people yet: multiplayer hasn't been tested.** They used the test build that became 0.1.0 (the same fix; 0.1.0 only turned it on by default). **0.1.1** only adds LethalConfig support and wasn't part of these runs. **0.1.2** is the same code as 0.1.1 without the test code (now only in Debug builds), and wasn't run in the game either. The only other mods installed were **LethalLib and what it needs**, in a test profile called `ColliderFix-Test`, except where the table says otherwise.
 
 ### How a test run works
 1. `sh tools/run.sh control` (fix off) or `sh tools/run.sh fixed` (fix on) copies the build into the `ColliderFix-Test` profile and starts the game through Steam. It refuses to start if the game is already open, and only uses profiles called `ColliderFix-something`.
@@ -53,6 +53,7 @@ These are **our own automated checks**, not proof that the mod works in play: a 
 | 2026-11-29 | 1 more without | LethalLib | Same six moons | Scrap in its usual spots, as in all four runs without the fix |
 | 2026-11-29 | 1 without (rays) | LethalLib | 595 negative boxes measured with rays, flipped, measured again | None changed shape |
 | 2026-11-29 | 1 without, 2 with | LethalLib (no helper) | Same six moons, corner rays | Warnings 633 → 82 in both runs with the fix. 145 items in the same places (one 0.1 mm off in both runs with the fix). Same building and walkable area. Both Assurance pieces back in their usual spots |
+| 2026-12-02 | None | None: not run in the game | The 0.1.2 release DLL, decompiled by the packaging check | No test code found. Same code as 0.1.1 minus the Debug-only parts; this exact DLL hasn't been run in the game |
 
 Warnings per moon, without the fix and with it (the same in both clean runs with it):
 
