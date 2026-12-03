@@ -72,7 +72,7 @@ One setting, `Enabled`, on by default. Turn it off in `BepInEx/config/nine78.col
 
 ## Licence
 
-GPL-3.0. It contains nothing from the game or other mods. This is an unofficial fan mod, not connected to the game's developer. Most of it was made with Claude, an AI.
+GPL-3.0. It contains nothing from the game or other mods. This is an unofficial fan mod, not connected to the game's developer.
 
 ## Testing
 

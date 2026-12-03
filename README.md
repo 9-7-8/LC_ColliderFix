@@ -182,4 +182,3 @@ All runs used test builds made before the 0.1.0 release (the last three used the
 GPL-3.0, see [LICENSE](LICENSE). It contains nothing from the game or other mods. This is an unofficial fan mod, not
 connected to the game's developer. Uses [BepInEx](https://github.com/BepInEx/BepInEx) and
 [Harmony](https://github.com/pardeike/Harmony); optional [LethalConfig](https://thunderstore.io/c/lethal-company/p/AinaVT/LethalConfig/).
-Most of it was made with Claude, an AI.
