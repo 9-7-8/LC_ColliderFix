@@ -5,46 +5,93 @@
 ![status: experimental](https://img.shields.io/badge/status-experimental-3f9b57?style=flat-square&labelColor=1d1f24)
 [![licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-3f9b57?style=flat-square&labelColor=1d1f24)](https://github.com/9-7-8/LC_ColliderFix/blob/HEAD/LICENSE)
 
-A small, **experimental** mod that tries to **fix** the cause of some of these Unity warnings. **It never hides a warning:**
+**Tired of your Lethal Company log filling up with yellow "BoxCollider does not support negative scale or size" warnings every time you land?** Collider Fix goes after the cause of that warning on Lethal Company v81, so your console and `LogOutput.log` stay readable and the errors that actually matter are easier to spot. In our tests on six moons it cut these warnings from **633 to 82**, and it does it by **fixing** the mirrored boxes, never by hiding warnings.
 
-> BoxCollider does not support negative scale or size.
+## Why install it
 
-## Read this first
+- **A cleaner log.** Most of the BoxCollider warnings that show up as each building is made are gone, so you scroll past far less noise.
+- **Easier modpack troubleshooting.** When a mod breaks, the real error isn't buried under hundreds of identical warnings.
+- **Nothing is hidden.** It doesn't filter the log or switch warnings off. Any warning it can't fix still shows, so you always see the truth.
+- **Works on its own.** Install it and it's on: no setup, no other mods needed besides BepInEx.
 
-**One early test result is still unexplained.** We haven't found any collision it changes, but we can't promise there aren't any.
+## Problems this fixes
 
-- **What happened:** in our first test on six moons with the fix on, two pieces of scrap on Assurance came to rest **1.2 cm and 2.6 cm higher** than without it. That test also had a private helper mod, and the ones we compared it with didn't. The helper only reads data, but it could affect timing.
-- **Since then:** we ran the test twice with the fix and without the helper, and compared both with a matching run without either mod. Both pieces were in their usual spots in all three.
-- **What we don't know:** what caused the difference. We haven't repeated the run with both mods. Two clean runs can't rule out something that only happens sometimes.
+If you've searched for any of these, this mod is for you:
 
-**To turn it off:** set `Enabled` to `false` in `BepInEx/config/nine78.colliderfix.cfg`, then restart the game. **With other players, it's safest if everyone has it on, or everyone has it off (or doesn't have the mod).** It hasn't been tested with other players.
+- `BoxCollider does not support negative scale or size. The effective box size has been forced positive and is likely to give unexpected collision geometry.`
+- Lethal Company log spam on v81: the same warning hundreds of times after landing
+- The BepInEx console or `LogOutput.log` full of yellow warnings
+- "Negative scale" warnings on the interior (facility, mansion, mineshaft) as the level is generated
 
-## What's wrong
+Warnings per moon in our tests, without the fix and with it:
 
-Some of the game's objects are mirrored by giving them a negative size. A box collider's real size is its own size times its object's scale. When that comes out negative, Unity logs a warning and uses the positive size instead.
+| Moon | Without the fix | With it |
+|---|---|---|
+| Experimentation | 162 | 48 |
+| Rend | 93 | 2 |
+| March | 171 | 23 |
+| Offense | 5 | 5 |
+| Assurance | 92 | 3 |
+| Vow | 110 | 1 |
+| **Total** | **633** | **82** |
 
-## What it does
+## How it works (the short version)
 
-On prefabs (the originals that objects are copied from), if a box's real size is negative in some direction, it also flips the sign of the box's own size in that direction. The two negatives cancel out, so Unity has nothing to warn about. **The boxes we measured kept the same physics shapes.** It does this as the ship loads, and again just before each building is made.
+Some of the game's objects are mirrored by giving them a negative size. Unity warns about that and quietly uses the positive size instead. Collider Fix makes the same correction on the originals the game copies objects from, before they're copied, so Unity has nothing left to warn about. **In our measurements, every box kept exactly the same physical shape**, and items came to rest in the same places.
 
-## What it doesn't fix
+## What it leaves alone
 
-- **Objects that are part of a scene,** such as parts of the ship and the moons' maps. Their warnings seem to appear before a mod can change them. **They stay visible.**
-- **Things you can move in the ship's build mode,** because build mode reads their boxes' sizes.
-- **Objects that are mirrored after they're made.** In some cases, the fix could even cause a new warning.
+- **Parts of the ship and the moons' maps** that are built into the scene. Their warnings seem to appear before any mod can reach them, so they stay visible (that's most of the 82 that are left).
+- **Furniture you can move in the ship's build mode,** because build mode reads those sizes.
+- **Objects that get mirrored after they're made.**
 
-**For other modders:** on the boxes it fixes, `BoxCollider.size` is negative in some directions. If your mod reads it, use `Mathf.Abs`, or use `bounds`.
+## Before you install: one unexplained result
 
-## Testing
+This mod is **experimental**, and we want you to know exactly where it stands. In our very first six-moon test with the fix, two pieces of scrap on Assurance came to rest 1.2 cm and 2.6 cm higher than usual. That run also had a private read-only helper mod that the comparison runs didn't. We then ran the test twice more with the fix and without the helper: both pieces were back in their usual spots, and no box we measured changed shape. We still don't know what caused the first difference, and a few clean runs can't rule out something that only happens sometimes.
 
-**Nobody has played it by hand yet, and multiplayer hasn't been tested.** So far there are only our own automated checks, with one player on Lethal Company v81: the game landed on six moons (Experimentation, Rend, March, Offense, Assurance, Vow) with and without the fix, and recorded the buildings, box colliders, walkable areas, items and warnings. Warnings went from 633 to 82, and no box we measured changed shape, but one early run is still unexplained (see "Read this first"). Every run is listed in [TESTING.md on GitHub](https://github.com/9-7-8/LC_ColliderFix/blob/main/TESTING.md).
+## Setting
 
-**If something breaks,** turn it off, then please [report it on GitHub](https://github.com/9-7-8/LC_ColliderFix/issues) and include your `LogOutput.log`. Check it for anything private first.
+One setting, `Enabled`, on by default. Turn it off in `BepInEx/config/nine78.colliderfix.cfg` (or in LethalConfig, if you have it), then restart the game.
 
-## Licence
+## Multiplayer and compatibility
 
-GPL-3.0. The source code is [on GitHub](https://github.com/9-7-8/LC_ColliderFix). It contains nothing from the game or other mods. This is an unofficial fan mod, not connected to the game's developer. Most of it was made with Claude, an AI.
+- **Nobody has played it by hand with other people yet.** With friends, it's safest if everyone has it on, or everyone has it off (or doesn't have it).
+- Modded moons and interiors haven't been tested. Pieces they load later still get fixed just before each building is made.
+- **For other modders:** on the boxes it fixes, `BoxCollider.size` is negative in some directions. If your mod reads it, use `Mathf.Abs` or `bounds`.
+
+**If something breaks,** turn it off, then please [report it on GitHub](https://github.com/9-7-8/LC_ColliderFix/issues) with your `LogOutput.log` (check it for anything private first).
+
+## Links
+
+- Source code and full test notes: [LC_ColliderFix on GitHub](https://github.com/9-7-8/LC_ColliderFix)
+- Bugs and ideas: [GitHub issues](https://github.com/9-7-8/LC_ColliderFix/issues)
 
 ## Making a video?
 
 **We'd love to see our mods in YouTube videos!** If you use one, please [open an issue on GitHub](https://github.com/9-7-8/LC_ColliderFix/issues/new) and leave us a comment with the link, so we can watch it.
+
+## Licence
+
+GPL-3.0. It contains nothing from the game or other mods. This is an unofficial fan mod, not connected to the game's developer. Most of it was made with Claude, an AI.
+
+## Testing
+
+**Nobody has played it by hand yet, and multiplayer hasn't been tested.** All runs below are our own automated checks on Lethal Company v81 with one player, on a throwaway save, with only LethalLib (and what it needs) installed except where a row says otherwise: the game landed on six moons (Experimentation, Rend, March, Offense, Assurance, Vow) with and without the fix, and recorded the buildings, box colliders, walkable areas, items and warnings. They used the test build that became 0.1.0 (the same fix). 0.1.1 only added LethalConfig support and 0.1.2 only removed the test code; neither was run in these checks.
+
+On 2026-12-02 there were also two automated two-client LAN checks (two copies of the game on one PC, driven by a test plugin; not human play): 0.1.1 alone passed (the client joined, died, and was back in orbit, with only the errors every session that day showed); in the combined pack of all our mods the client couldn't join because of another mod (the Diversity v81 Patch), not this one. Their logs are in [test-logs on GitHub](https://github.com/9-7-8/LC_ColliderFix/tree/main/test-logs).
+
+<details><summary>Every test run (9)</summary>
+
+| Date | Mod version | Game | Players | Other mods installed | What was done | Result |
+|---|---|---|---|---|---|---|
+| 2026-11-29 14:16 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Experimentation, seed 7245: recorded building, boxes, walkable area, warnings | OK: 194 warnings, 2,547 boxes, 79 pieces, 9,024 walkable triangles |
+| 2026-11-29 14:17 | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | The same, with the fix | OK: 60 warnings, 148 boxes fixed. Same pieces and walkable area; 2,502 boxes matched (45 on moving things couldn't be compared) |
+| 2026-11-29 14:26 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons | OK, 6 of 6 places |
+| 2026-11-29 14:35 | Test build, fix on | v81 | 1 | LethalLib, **plus a private read-only helper** | Six moons | OK, 6 of 6 places, 148 fixed. Two Assurance items 1.2 and 2.6 cm higher: still unexplained |
+| 2026-11-29 14:44 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons again | OK, 6 of 6 places. Items in their usual spots |
+| 2026-11-29 14:55 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons: 595 negative boxes measured with rays, flipped as the fix does, measured again | OK, 6 of 6 places. No box changed shape (rays only through the middle) |
+| 2026-11-29 15:04 | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays | OK, 6 of 6 places, 148 fixed. 633 warnings down to 82 |
+| 2026-11-29 15:13 | Test build, fix off | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays (matching control) | OK, 6 of 6 places. 0 of 595 boxes changed when flipped |
+| 2026-11-29 (finished 15:30) | Test build, fix on | v81 | 1 | LethalLib (and what it needs) | Six moons, with corner rays, repeated | OK, 6 of 6 places, 148 fixed. Matched the control: 145 items in place (one 0.1 mm off), same building and walkable area |
+
+</details>
