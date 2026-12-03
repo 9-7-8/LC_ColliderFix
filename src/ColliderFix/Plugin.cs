@@ -51,7 +51,10 @@ namespace ColliderFixMod
 
     internal static class Fixer
     {
-        internal static int Fixed, LeftForBuildMode;
+        internal static int Fixed;
+#if DEBUG
+        // only the measuring runs read these (Debug builds only: release builds have no test code)
+        internal static int LeftForBuildMode;
         internal static readonly List<string> Names = new List<string>();
 
         internal static string PathOf(Transform t)
@@ -60,6 +63,7 @@ namespace ColliderFixMod
             while ((t = t.parent) != null) s = t.name + "/" + s;
             return s;
         }
+#endif
 
         /// <summary>Fixes every prefab that's loaded now. Objects in a scene are never touched.</summary>
         internal static void Prefabs(string when)
@@ -73,10 +77,18 @@ namespace ColliderFixMod
                 var real = Vector3.Scale(scale, size);
                 if (real.x >= 0f && real.y >= 0f && real.z >= 0f) continue;
                 // the ship's build mode reads the sizes of furniture's boxes
-                if (box.GetComponentInParent<PlaceableShipObject>(true) != null || box.transform.root.GetComponentInChildren<PlaceableShipObject>(true) != null) { LeftForBuildMode++; continue; }
+                if (box.GetComponentInParent<PlaceableShipObject>(true) != null || box.transform.root.GetComponentInChildren<PlaceableShipObject>(true) != null)
+                {
+#if DEBUG
+                    LeftForBuildMode++;
+#endif
+                    continue;
+                }
                 box.size = new Vector3(real.x < 0f ? -size.x : size.x, real.y < 0f ? -size.y : size.y, real.z < 0f ? -size.z : size.z);
                 Fixed++;
+#if DEBUG
                 if (Names.Count < 400) Names.Add(PathOf(box.transform));
+#endif
             }
             if (Fixed > before) Plugin.Log.LogInfo($"Fixed {Fixed - before} box colliders on prefabs ({when})");
         }

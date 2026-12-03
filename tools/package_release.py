@@ -38,6 +38,11 @@ classes = [l.split(None, 1)[1] for l in listing.splitlines() if l.startswith("Cl
 assert "ColliderFixMod.Plugin" in classes, "ilspycmd listed no classes: " + listing
 test_code = [c for c in classes if any(w in c for w in TEST_WORDS)]
 assert not test_code, "the release DLL has test code: " + ", ".join(test_code)
+# and in the decompiled code: the test's command-line flags, its save, and what only the measuring runs read
+code = subprocess.run([ilspy, dll], capture_output=True, text=True, encoding="utf-8")
+assert code.returncode == 0 and "class Plugin" in code.stdout, "ilspycmd could not decompile the DLL: " + code.stderr[-300:]
+found = sorted(set(re.findall(r"--collider-|ColliderFixTest|\[COLLIDERS\]|LeftForBuildMode|\bNames\b|\bPathOf\b", code.stdout)))
+assert not found, "the release DLL has test code in it: " + ", ".join(found)
 print("no test code in the release DLL (" + str(len(classes)) + " classes)")
 if "--check" in sys.argv: sys.exit(0)
 
