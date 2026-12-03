@@ -18,7 +18,7 @@ namespace ColliderFixMod
     [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.1";
+        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.2";
         internal static ManualLogSource Log;
 
         void Awake()
