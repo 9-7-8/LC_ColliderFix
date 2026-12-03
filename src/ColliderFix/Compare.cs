@@ -267,4 +267,7 @@ namespace ColliderFixMod
             Application.Quit();
         }
     }
+
+    /// <summary>The hidden object the measuring run's coroutines run on.</summary>
+    internal class Runner : MonoBehaviour { }
 }

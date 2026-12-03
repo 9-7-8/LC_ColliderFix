@@ -52,10 +52,10 @@ One setting, bound in `Plugin.Awake`:
 | File | Class | Job |
 |---|---|---|
 | `src/ColliderFix/Plugin.cs` | `Plugin` (`BaseUnityPlugin`) | Binds the setting, registers it with LethalConfig, and calls `Harmony.PatchAll` only if `Enabled` is on. |
-| `src/ColliderFix/Plugin.cs` | `Fixer` | `Prefabs(when)`: walks `Resources.FindObjectsOfTypeAll<BoxCollider>()`, skips anything in a valid scene and anything under build mode, and flips the sign of `size` on each axis where `size × lossyScale` is below 0. Logs how many it fixed each time. |
-| `src/ColliderFix/Plugin.cs` | `Fixer.When` | The two Harmony prefixes that call `Fixer.Prefabs` (see [Patched game methods](#patched-game-methods)). |
+| `src/ColliderFix/Fixer.cs` | `Fixer` | `Prefabs(when)`: walks `Resources.FindObjectsOfTypeAll<BoxCollider>()`, skips anything in a valid scene and anything under build mode, and flips the sign of `size` on each axis where `size × lossyScale` is below 0. Logs how many it fixed each time. |
+| `src/ColliderFix/Fixer.cs` | `Fixer.When` | The two Harmony prefixes that call `Fixer.Prefabs` (see [Patched game methods](#patched-game-methods)). |
 | `src/ColliderFix/LethalConfigSupport.cs` | `LethalConfigSupport` | Soft LethalConfig support: shows every setting in LethalConfig's menu with a matching control. Only touches LethalConfig's types when it's installed, so the mod works the same without it. |
-| `src/ColliderFix/Compare.cs` | `Compare` | **Debug builds only.** The measuring test mode (see [Testing](#testing)). Not compiled into Release. |
+| `src/ColliderFix/Compare.cs` | `Compare`, `Runner` | **Debug builds only.** The measuring test mode (see [Testing](#testing)). Not compiled into Release. |
 
 ### Flow
 1. `Plugin.Awake` binds `General/Enabled`. If it's on, `new Harmony("nine78.colliderfix").PatchAll()` applies the two prefixes.
@@ -89,10 +89,10 @@ when `Enabled` is on. There are no manual `Harmony.Patch` calls, transpilers, Mo
 dotnet build -c Release src/ColliderFix
 ```
 
-- **Release** is what ships. It has no test code: `Compare.cs` is removed from the compile outside Debug, and the test hooks in `Plugin.cs` (the `Runner` object, the `--collider-test` / `--collider-control` flags, and the fields only the measuring runs read: `Fixer.Names`, `PathOf`, `LeftForBuildMode`) are behind `#if DEBUG`.
+- **Release** is what ships. It has no test code: `Compare.cs` is removed from the compile outside Debug, with the `Runner` class in it, and the test hooks in `Plugin.cs` (making the `Runner` object, the `--collider-test` / `--collider-control` flags) and `Fixer.cs` (the fields only the measuring runs read: `Fixer.Names`, `PathOf`, `LeftForBuildMode`) are behind `#if DEBUG`.
 - **Debug** (`dotnet build -c Debug src/ColliderFix`) adds the measuring test mode. `tools/run.sh` builds and uses it.
 - The build never copies itself into a profile.
-- **Paths:** `ColliderFix.csproj` reads the game's `Managed` folder from the Steam default, BepInEx and Harmony from a Thunderstore Mod Manager profile (`$(Profile)`), and LethalConfig from `$(LethalConfigDll)`. Set those (as properties or environment variables) for your computer. `Assembly-CSharp` is publicized at build time with `BepInEx.AssemblyPublicizer.MSBuild`. No `.pdb` is made, so no local path ends up in the DLL.
+- **Paths:** `ColliderFix.csproj` reads the game's `Managed` folder from the Steam default, BepInEx and Harmony from a Thunderstore Mod Manager profile (`$(Profile)`), and LethalConfig from `$(LethalConfigDll)` (falling back to the copy in the `2026.11.27.01` profile, read only). Set those (as properties or environment variables) for your computer. `Assembly-CSharp` is publicized at build time with `BepInEx.AssemblyPublicizer.MSBuild`. No `.pdb` is made, so no local path ends up in the DLL.
 
 ### Packaging
 `python -I tools/package_release.py` builds Release and then makes `release/ColliderFix-<version>.zip`. Before it packages anything it checks that:
