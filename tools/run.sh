@@ -25,6 +25,8 @@ mkdir -p "$BASE/BepInEx/plugins/ColliderFix"
 cp "$REPO/src/ColliderFix/bin/Debug/netstandard2.1/ColliderFix.dll" "$BASE/BepInEx/plugins/ColliderFix/" || exit 2
 rm -f "$OUT/status.txt"
 PRELOADER="$(cygpath -w "$BASE/BepInEx/core/BepInEx.Preloader.dll")"
+# Blame Finder in every mod test (her rule, 2026-12-05); skipped with MB_NO_BLAME=1
+[ -f "$(dirname "$0")/../../blame-finder/tools/add-to-profile.sh" ] && sh "$(dirname "$0")/../../blame-finder/tools/add-to-profile.sh" "$BASE"
 echo "Starting Lethal Company ($1)..."
 "$STEAM" -applaunch 1966720 --doorstop-enabled true --doorstop-target-assembly "$PRELOADER" --collider-test $EXTRA >/dev/null 2>&1 </dev/null &
 
