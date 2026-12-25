@@ -49,9 +49,9 @@ Some of the game's objects are mirrored by giving them a negative size. Unity wa
 
 This mod is **experimental**, and we want you to know exactly where it stands. In our very first six-moon test with the fix, two pieces of scrap on Assurance came to rest 1.2 cm and 2.6 cm higher than usual. That run also had a private read-only helper mod that the comparison runs didn't. We then ran the test twice more with the fix and without the helper: both pieces were back in their usual spots, and no box we measured changed shape. We still don't know what caused the first difference, and a few clean runs can't rule out something that only happens sometimes.
 
-## Setting
+## Settings
 
-One setting, `Enabled`, on by default. Turn it off in `BepInEx/config/nine78.colliderfix.cfg` (or in LethalConfig, if you have it), then restart the game.
+Two settings. `Enabled`, on by default: turn it off in `BepInEx/config/nine78.colliderfix.cfg` (or in LethalConfig, if you have it), then restart the game. `CheckEverythingEachLanding`, off by default: before each building the mod checks what that landing is made from; turn this on to check everything loaded in the game again each time (slower in big packs), if a mod's late-loaded object keeps its warning.
 
 ## Multiplayer and compatibility
 

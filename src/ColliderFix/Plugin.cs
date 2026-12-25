@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
@@ -17,14 +18,21 @@ namespace ColliderFixMod
     [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.2";
+        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.3";
         internal static ManualLogSource Log;
+        internal static ConfigEntry<bool> EverythingEachLanding;
 
         void Awake()
         {
             Log = Logger;
             var enabled = Config.Bind("General", "Enabled", true, "Fix box colliders with negative sizes. One early test result is still unexplained (see the README). If something seems wrong, turn this off. Restart the game after changing it.");
-            LethalConfigSupport.TryRegister(Config, "Fixes the cause of the game's BoxCollider warnings.", Logger);
+            EverythingEachLanding = Config.Bind("General", "CheckEverythingEachLanding", false,
+                "Off: every loaded prefab is checked once, as the ship loads; before each building only the prefabs that landing is made from are checked " +
+                "(the building's pieces with their doors and props, the moon's traps, scrap, monsters and outside objects), each one once. " +
+                "On: every loaded prefab is checked again before each building, as up to 0.1.2. That also reaches a prefab another mod loads after the ship " +
+                "and makes outside those lists, but in a big pack it lists a few hundred thousand colliders (a short pause and several MB of garbage) on every landing. " +
+                "Takes effect at the next landing.");
+            LethalConfigSupport.TryRegister(Config, "Fixes the cause of the game's BoxCollider warnings.", Logger, "General/CheckEverythingEachLanding");
             bool on = enabled.Value;
 #if DEBUG
             // the test turns the fix on or off itself (Debug builds only: release builds have no test code)

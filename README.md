@@ -7,7 +7,7 @@ suppressed message. This page is for developers and modders. Players want the st
 - **Store page (player-facing):** [release/README.md](release/README.md), the same file as on
   [Thunderstore](https://thunderstore.io/c/lethal-company/p/9_7_8/ColliderFix/) (`9_7_8-ColliderFix`).
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Every test run:** [TESTING.md](TESTING.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.colliderfix`, version 0.1.2. Hard dependency: BepInEx 5. Soft dependency: LethalConfig.
+- Plugin GUID `nine78.colliderfix`, version 0.1.3. Hard dependency: BepInEx 5. Soft dependency: LethalConfig.
 
 ## Read this first
 
@@ -28,8 +28,9 @@ the positive size instead.
 On **prefabs** (the originals that objects are instantiated from), if a box's real size is negative on some axis, the
 mod also flips the sign of the box's own `size` on that axis. The two negatives cancel out, so the product is already
 positive and Unity has nothing to warn about. Unity was already using the positive size, so **the boxes we measured kept
-the same physics shapes** (see [Testing](#testing)). It does this as the ship loads, and again just before each
-building (dungeon) is generated, for anything loaded since then.
+the same physics shapes** (see [Testing](#testing)). It does this for every loaded prefab as the ship loads, and again just
+before each building (dungeon) is generated, for the prefabs that landing is made from (0.1.3; up to 0.1.2, and with
+`CheckEverythingEachLanding` on, for every loaded prefab again).
 
 ### What it leaves alone
 - **Objects that are part of a scene,** like parts of the ship and the moons' maps. Their warnings seem to appear while the scene loads, before a mod can change them (not proven). **They stay visible.**
@@ -40,27 +41,33 @@ building (dungeon) is generated, for anything loaded since then.
 use `Mathf.Abs`, or use `bounds`. In the game's own code, only build mode reads it directly, and those boxes are skipped.
 
 ### Settings
-One setting, bound in `Plugin.Awake`:
+Two settings, bound in `Plugin.Awake`:
 
 | Section | Key | Default | What it does |
 |---|---|---|---|
 | `General` | `Enabled` | `true` | Fix box colliders with negative sizes. When off, the Harmony patches are never applied, so the mod does nothing. Restart the game after changing it. |
+| `General` | `CheckEverythingEachLanding` | `false` | Off: before each building only that landing's prefabs are checked, each once per lobby (see [Flow](#flow)). On: every loaded prefab is checked again before each building, as up to 0.1.2; it also reaches a prefab another mod loads after the ship and instantiates outside the lists below, at the cost of listing every box collider in the game on each landing (a few hundred thousand in a big pack). Takes effect at the next landing. |
 
 ## How it works
 
 ### Files and classes
 | File | Class | Job |
 |---|---|---|
-| `src/ColliderFix/Plugin.cs` | `Plugin` (`BaseUnityPlugin`) | Binds the setting, registers it with LethalConfig, and calls `Harmony.PatchAll` only if `Enabled` is on. |
-| `src/ColliderFix/Fixer.cs` | `Fixer` | `Prefabs(when)`: walks `Resources.FindObjectsOfTypeAll<BoxCollider>()`, skips anything in a valid scene and anything under build mode, and flips the sign of `size` on each axis where `size × lossyScale` is below 0. Logs how many it fixed each time. |
-| `src/ColliderFix/Fixer.cs` | `Fixer.When` | The two Harmony prefixes that call `Fixer.Prefabs` (see [Patched game methods](#patched-game-methods)). |
+| `src/ColliderFix/Plugin.cs` | `Plugin` (`BaseUnityPlugin`) | Binds the settings, registers them with LethalConfig, and calls `Harmony.PatchAll` only if `Enabled` is on. |
+| `src/ColliderFix/Fixer.cs` | `Fixer` | `Prefabs(when)`: walks `Resources.FindObjectsOfTypeAll<BoxCollider>()`, skips anything in a valid scene and anything under build mode, and flips the sign of `size` on each axis where `size × lossyScale` is below 0 (`Fix(box)`). Logs how many it fixed each time. `Landing(round)` (0.1.3): the same `Fix` on the boxes of the landing's prefabs only, each prefab once per lobby (`looked`, cleared as the ship loads). |
+| `src/ColliderFix/Fixer.cs` | `Fixer.When` | The two Harmony prefixes that call `Fixer.Prefabs` and `Fixer.Landing` (see [Patched game methods](#patched-game-methods)). |
 | `src/ColliderFix/LethalConfigSupport.cs` | `LethalConfigSupport` | Soft LethalConfig support: shows every setting in LethalConfig's menu with a matching control. Only touches LethalConfig's types when it's installed, so the mod works the same without it. |
 | `src/ColliderFix/Compare.cs` | `Compare`, `Runner` | **Debug builds only.** The measuring test mode (see [Testing](#testing)). Not compiled into Release. |
 
 ### Flow
-1. `Plugin.Awake` binds `General/Enabled`. If it's on, `new Harmony("nine78.colliderfix").PatchAll()` applies the two prefixes.
+1. `Plugin.Awake` binds the two settings. If `General/Enabled` is on, `new Harmony("nine78.colliderfix").PatchAll()` applies the two prefixes.
 2. **`StartOfRound.Awake` (prefix):** the ship scene is loading; items and furniture prefabs are loaded, but none have been made yet. `Fixer.Prefabs("as the ship loads")` runs.
-3. **`RoundManager.GenerateNewFloor` (prefix):** just before each building is generated, its pieces' prefabs (including modded ones loaded later) are loaded. `Fixer.Prefabs("before the building")` runs again; boxes already fixed are now positive, so they're skipped.
+3. **`RoundManager.GenerateNewFloor` (prefix):** just before each building is generated, its pieces' prefabs (including modded ones loaded later) are loaded. `Fixer.Landing` (0.1.3) walks the prefabs this landing is made from and fixes their boxes with the same `Fix`; boxes already fixed are now positive, so they're skipped, and a prefab already walked since the ship loaded isn't walked again. The prefabs:
+   - the building: `RuntimeDungeon.Generator.DungeonFlow` as it is set now, and every flow in the moon's `SelectableLevel.dungeonFlowTypes` (through `RoundManager.dungeonFlowTypes`; the game picks one of them inside this method). For each flow: the tile sets of its nodes, of its lines' archetypes (`TileSets`, `BranchStartTileSets`, `BranchCapTileSets`) and of its tile injection rules; each tile set's tiles and lock prefabs;
+   - from each of those prefabs, the prefabs it makes itself, followed the same way: its `Doorway`s' connector and blocker prefabs, its `RandomPrefab` props, and its `SpawnSyncedObject.spawnPrefab`;
+   - the moon: `spawnableMapObjects`, `indoorMapHazards`, `spawnableOutsideObjects`, `spawnableScrap` and the three monster lists (`Enemies`, `OutsideEnemies`, `DaytimeEnemies`).
+
+   Up to 0.1.2 this step ran `Fixer.Prefabs` again, which lists every box collider loaded in the game (`Resources.FindObjectsOfTypeAll`): Unity makes a managed object for each one, a few hundred thousand in a pack of 380 mods, on every landing. In the 305 ship loads in our own logs (45 of them in a pack where 1,419 boxes were fixed as the ship loaded), this step never found a box left to fix. With `CheckEverythingEachLanding` on, or if the walk throws (a building described in a way it doesn't expect; a warning is logged), `Fixer.Prefabs("before the building")` runs as before.
 4. Every box changed is changed once, in memory, for the rest of the session. Nothing is saved to disk.
 
 ### Networking
@@ -70,7 +77,7 @@ should be for everyone to get the same fix.
 
 ### Integrations
 - **LethalConfig** (soft dependency, `ainavt.lc.lethalconfig`): if installed, the setting shows as a checkbox marked "requires restart". Not shipped; the build references it but doesn't copy it.
-- No other mod is referenced. Modded buildings are covered by the second pass, as long as their prefabs are loaded before `GenerateNewFloor`.
+- No other mod is referenced (`DunGen.dll`, referenced by the build since 0.1.3 for the building's data, is the game's own). Modded buildings are covered by the second pass, as long as their prefabs are loaded before `GenerateNewFloor` and the building is one of the moon's `dungeonFlowTypes` or already set on the generator; anything else needs `CheckEverythingEachLanding`.
 
 ## Patched game methods
 
@@ -81,7 +88,7 @@ when `Enabled` is on. There are no manual `Harmony.Patch` calls, transpilers, Mo
 | Type::Method | Patch kind | Can skip original? | Why |
 |---|---|---|---|
 | `StartOfRound::Awake` | Prefix (`Fixer.When.ShipLoading`) | No (returns `void`) | Fix item and furniture prefabs as the ship loads, before any copies are made. |
-| `RoundManager::GenerateNewFloor` | Prefix (`Fixer.When.BeforeBuilding`) | No (returns `void`) | Fix prefabs loaded since then (building pieces, modded content) just before the building is generated from them. |
+| `RoundManager::GenerateNewFloor` | Prefix (`Fixer.When.BeforeBuilding`) | No (returns `void`) | Fix the landing's prefabs loaded since then (building pieces, traps, scrap, monsters, modded content) just before the building is generated from them. |
 
 ## Building
 
@@ -163,6 +170,7 @@ All runs used test builds made before the 0.1.0 release (the last three used the
 </details>
 
 ### Not tested
+- **0.1.3 has not been run in the game.** It was built and read against the game's and DunGen's decompiled code only. The measuring run to do: `sh tools/run.sh fixed` (a Debug build): after each landing's check it runs the full check too and logs `[COLLIDERS] the landing's check left N for the full check`; N must be 0 at every place, and `tools/compare.py` must pass as before. Then one run of the same places with a modded-interior pack (LethalLevelLoader), reading the same line.
 - Other players (multiplayer) by hand.
 - Anything that happens after landing: the test only looks just after the level is built.
 - Other moons, buildings and seeds, including modded ones, and big modpacks. No test can cover every moon, building and mod.
@@ -176,6 +184,7 @@ All runs used test builds made before the 0.1.0 release (the last three used the
 - Objects mirrored after they're instantiated can't be fixed from the prefab, and could get a new warning.
 - `BoxCollider.size` is negative on fixed boxes, which may surprise other mods that read it without `Mathf.Abs`.
 - Modded prefabs loaded after `GenerateNewFloor` starts aren't covered until the next building.
+- Since 0.1.3, a prefab loaded after the ship that is neither part of the building nor in the moon's lists (something a mod instantiates by itself) is only reached with `CheckEverythingEachLanding` on, or at the next lobby.
 - The unexplained Assurance result (see [Read this first](#read-this-first)).
 
 ## Licence and credits
