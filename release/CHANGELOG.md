@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Code clean-up; no change in behaviour.
+
 ## 0.1.3
 
 - Lighter on every landing in big packs. The check before each building used to list every box collider loaded in the game (a few hundred thousand in a large pack: a short pause and several MB of memory to clean up each time). It now looks only at what that landing is made from (the building's pieces with their doors and props, the moon's traps, scrap, monsters and outside objects), each once. The full check still runs once as the ship loads.

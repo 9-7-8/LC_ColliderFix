@@ -15,10 +15,10 @@ namespace ColliderFixMod
     /// but one early run had two items 1 to 3 cm higher, and we don't know why. See the README. Objects that are part of a
     /// scene aren't changed: they seem to give their warnings before a mod can reach them.</summary>
     [BepInPlugin(Guid, Name, Version)]
-    [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(LethalConfigSupport.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.3";
+        public const string Guid = "nine78.colliderfix", Name = "Collider Fix", Version = "0.1.4";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> EverythingEachLanding;
 

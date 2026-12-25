@@ -11,10 +11,12 @@ namespace ColliderFixMod
     internal static class Fixer
     {
         internal static int Fixed;
+        const string BeforeTheBuilding = "before the building";
 #if DEBUG
         // only the measuring runs read these (Debug builds only: release builds have no test code)
         internal static int LeftForBuildMode;
         internal static readonly List<string> Names = new List<string>();
+        const int MaxNames = 400;
 
         internal static string PathOf(Transform t)
         {
@@ -51,18 +53,18 @@ namespace ColliderFixMod
             box.size = new Vector3(real.x < 0f ? -size.x : size.x, real.y < 0f ? -size.y : size.y, real.z < 0f ? -size.z : size.z);
             Fixed++;
 #if DEBUG
-            if (Names.Count < 400) Names.Add(PathOf(box.transform));
+            if (Names.Count < MaxNames) Names.Add(PathOf(box.transform));
 #endif
         }
 
         // prefabs the landing's check has looked at since the ship loaded, by instance id: each is looked at once
         static readonly HashSet<int> looked = new HashSet<int>();
 
-        /// <summary>0.1.3: fixes the prefabs this landing is made from, for any loaded since the ship was: the pieces of
+        /// <summary>Fixes the prefabs this landing is made from, for any loaded since the ship was: the pieces of
         /// every building the moon can get (and of the one already chosen), with their doors, blockers, locks, random props
-        /// and spawned objects, and the moon's traps, scrap, monsters and outside objects. Up to 0.1.2 every box collider
-        /// loaded in the game was listed here on every landing (several MB of garbage in a big pack) and, in every run on
-        /// record, found nothing left to fix. A prefab another mod loads after the ship and makes outside these lists isn't
+        /// and spawned objects, and the moon's traps, scrap, monsters and outside objects. Listing every box collider
+        /// loaded in the game instead costs several MB of garbage on every landing in a big pack and, in every run on
+        /// record, found nothing more to fix. A prefab another mod loads after the ship and makes outside these lists isn't
         /// reached: the CheckEverythingEachLanding setting brings the full check back.</summary>
         internal static void Landing(RoundManager round)
         {
@@ -87,7 +89,7 @@ namespace ColliderFixMod
                 Enemies(level.OutsideEnemies);
                 Enemies(level.DaytimeEnemies);
             }
-            if (Fixed > before) Plugin.Log.LogInfo($"Fixed {Fixed - before} box colliders on prefabs (before the building)");
+            if (Fixed > before) Plugin.Log.LogInfo($"Fixed {Fixed - before} box colliders on prefabs ({BeforeTheBuilding})");
             Plugin.Log.LogDebug($"Before the building: {looked.Count - seen} prefabs looked at for the first time since the ship loaded");
         }
 
@@ -158,16 +160,16 @@ namespace ColliderFixMod
         internal static class When
         {
             /// <summary>Just before the building is made: its pieces' prefabs are loaded by now.</summary>
-            [HarmonyPatch(typeof(RoundManager), "GenerateNewFloor"), HarmonyPrefix]
+            [HarmonyPatch(typeof(RoundManager), nameof(RoundManager.GenerateNewFloor)), HarmonyPrefix]
             static void BeforeBuilding(RoundManager __instance)
             {
-                if (Plugin.EverythingEachLanding.Value) { Prefabs("before the building"); return; }
+                if (Plugin.EverythingEachLanding.Value) { Prefabs(BeforeTheBuilding); return; }
                 try { Landing(__instance); }
                 catch (Exception e)
                 {
                     // a building described in a way this doesn't expect: the full check needs nothing from it
                     Plugin.Log.LogWarning("Couldn't walk this landing's prefabs, so every loaded prefab is checked instead: " + e.Message);
-                    Prefabs("before the building");
+                    Prefabs(BeforeTheBuilding);
                 }
 #if DEBUG
                 // the measuring runs' proof: anything the full check still finds now, the landing's check didn't reach
@@ -177,8 +179,8 @@ namespace ColliderFixMod
 #endif
             }
 
-            /// <summary>Items and furniture, before any are made.</summary>
-            [HarmonyPatch(typeof(StartOfRound), "Awake"), HarmonyPrefix]
+            /// <summary>As the ship loads, before any item or piece of furniture is made from its prefab: the one full check.</summary>
+            [HarmonyPatch(typeof(StartOfRound), nameof(StartOfRound.Awake)), HarmonyPrefix]
             static void ShipLoading()
             {
                 looked.Clear();

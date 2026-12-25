@@ -7,7 +7,7 @@ suppressed message. This page is for developers and modders. Players want the st
 - **Store page (player-facing):** [release/README.md](release/README.md), the same file as on
   [Thunderstore](https://thunderstore.io/c/lethal-company/p/9_7_8/ColliderFix/) (`9_7_8-ColliderFix`).
 - **Changelog:** [release/CHANGELOG.md](release/CHANGELOG.md). **Every test run:** [TESTING.md](TESTING.md). **Licence:** GPL-3.0, [LICENSE](LICENSE).
-- Plugin GUID `nine78.colliderfix`, version 0.1.3. Hard dependency: BepInEx 5. Soft dependency: LethalConfig.
+- Plugin GUID `nine78.colliderfix`, version 0.1.4. Hard dependency: BepInEx 5. Soft dependency: LethalConfig.
 
 ## Read this first
 
